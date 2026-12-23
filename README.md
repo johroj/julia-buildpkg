@@ -44,6 +44,21 @@ should be defined in the `env:` section of the relevant workflow or step. See
 [Registry flavors](https://pkgdocs.julialang.org/dev/registries/#Registry-flavors)
 for more information.
 
+### GitHub token
+
+The build step runs with the `GITHUB_TOKEN` environment variable set to the
+workflow token (`${{ github.token }}`). Because the action sets this variable
+on its own step, it overrides any `GITHUB_TOKEN` you define at the workflow or
+job level. Use the `token` input to pass a different value:
+
+```yaml
+      - uses: julia-actions/julia-buildpkg@v1
+        with:
+          token: ${{ secrets.MY_TOKEN }}
+          # or, to keep a GITHUB_TOKEN you already set in `env:`:
+          # token: ${{ env.GITHUB_TOKEN }}
+```
+
 ### Adding Local Registries
 
 Personal registries, e.g. created with [LocalRegistry.jl](https://github.com/GunnarFarneback/LocalRegistry.jl), can be added to the CI using the `localregistry` input option. If the personal registry as well as packages needed in the current project are public, no additional setup is required if the registry url is specified in https-format.
