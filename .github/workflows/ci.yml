@@ -75,3 +75,43 @@ jobs:
       - name: Verify that test output file exists
         run: test -f "$HOME/julia-buildpkg"
         shell: bash
+
+  token:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: job-level-token
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: julia-actions/setup-julia@v2
+
+      - name: Create package whose build records GITHUB_TOKEN
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/TokenTest/src" "$RUNNER_TEMP/TokenTest/deps"
+          printf 'name = "TokenTest"\nuuid = "36f5268e-65c3-4550-a36d-ea56d704e804"\n' > "$RUNNER_TEMP/TokenTest/Project.toml"
+          echo 'module TokenTest end' > "$RUNNER_TEMP/TokenTest/src/TokenTest.jl"
+          echo 'write(joinpath(homedir(), "token.txt"), ENV["GITHUB_TOKEN"])' > "$RUNNER_TEMP/TokenTest/deps/build.jl"
+
+      # Case 1: the token input sets GITHUB_TOKEN
+      - uses: ./
+        with:
+          project: ${{ runner.temp }}/TokenTest
+          ignore-no-cache: true
+          token: ${{ env.GITHUB_TOKEN }}
+
+      - name: Verify that Pkg.build saw the token input
+        run: test "$(cat "$HOME/token.txt")" = "job-level-token"
+        shell: bash
+
+      # Case 2: without the input, GITHUB_TOKEN is the workflow token, as before
+      - uses: ./
+        with:
+          project: ${{ runner.temp }}/TokenTest
+          ignore-no-cache: true
+
+      - name: Verify that Pkg.build saw the workflow token by default
+        run: test "$(cat "$HOME/token.txt")" = "$EXPECTED"
+        shell: bash
+        env:
+          EXPECTED: ${{ github.token }}
